@@ -54,7 +54,7 @@ function renderChrome() {
   const topHTML = `
     <div class="topbar"><div class="container topbar-inner">
       <div>주일예배 오전 10:40 <span class="dot">·</span> 수요예배 오후 8:00 <span class="dot">·</span> 새벽기도 오전 5:30</div>
-      <div>울산광역시 동구 · 광선교회 · 052-235-5004</div>
+      <div>2027 움직이는 교회 <span class="dot">·</span> 울산광역시 동구 광선교회 · 052-235-5004</div>
     </div></div>
     <header class="site-header"><div class="container header-inner">
       <a href="index.html" class="brand" aria-label="광선침례교회 홈">
@@ -83,7 +83,11 @@ function renderChrome() {
       <div>
         <p><a href="${YOUTUBE.channelUrl}" target="_blank" rel="noopener">유튜브 ${YOUTUBE.handle} →</a></p>
         <p>담임 ${CHURCH.pastor} · 창립 ${CHURCH.founded}</p>
-        <p style="margin-top:0.8rem;">© ${new Date().getFullYear()} Kwangsun Baptist Church</p>
+        <p style="margin-top:0.65rem;display:flex;gap:.75rem;flex-wrap:wrap;font-size:.84rem;">
+          <a href="index.html?mode=pc" style="text-decoration:underline;">💻 PC 버전</a>
+          <a href="mobile.html?mode=mobile" style="text-decoration:underline;">📖 모바일 3D 책장 버전</a>
+        </p>
+        <p style="margin-top:0.5rem;">© ${Math.max(2027, new Date().getFullYear())} Kwangsun Baptist Church</p>
       </div>
     </div></footer>`;
 

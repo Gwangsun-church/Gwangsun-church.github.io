@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 모바일(v3 3D 책장) 전용 라우터: PC에서 강제 모드 없이 접속 시 PC 버전(v2)으로 안내 -->
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var forced = params.get('mode');
+      if (forced === 'mobile') {
+        try { sessionStorage.setItem('gwangsun_view_mode', 'mobile'); } catch (e) {}
+        return;
+      }
+      if (forced === 'pc') {
+        try { sessionStorage.setItem('gwangsun_view_mode', 'pc'); } catch (e) {}
+        location.replace('index.html?mode=pc' + location.hash);
+        return;
+      }
+      var saved = null;
+      try { saved = sessionStorage.getItem('gwangsun_view_mode'); } catch (e) {}
+      if (saved === 'mobile') return;
+      var isMobileUA = /Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
+      var isNarrow = window.innerWidth <= 860;
+      if (!isMobileUA && !isNarrow) {
+        location.replace('index.html' + location.hash);
+      }
+    })();
+  </script>
+  <title>광선교회 2027 — 움직이는 교회 (3D 책장 버전)</title>
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+    <style>
+    /* ===== 전면 풀스크린 3D 책장 전용 스타일 (하단 섹션 없음) ===== */
+    html, body {
+      height: 100%;
+    }
+    body.book-fullscreen {
+      margin: 0;
+      min-height: 100dvh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    /* 상단 헤더를 슬림하게 정리해 책장 공간 최대 확보 */
+    body.book-fullscreen .topbar { display: none; }
+    body.book-fullscreen .header-inner { min-height: 60px; }
+    body.book-fullscreen .brand-logo { width: 38px; height: 38px; }
+    body.book-fullscreen .brand-copy small { font-size: 0.66rem; }
+    body.book-fullscreen .brand-copy strong { font-size: 1.08rem; }
+    body.book-fullscreen .top-btn { display: none !important; }
+
+    #main.book-main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .book-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      padding: 0.9rem 1rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      background:
+        radial-gradient(ellipse 78% 58% at 50% 24%, rgba(255,255,255,0.72), rgba(255,255,255,0.22) 64%, rgba(255,255,255,0.52)),
+        linear-gradient(180deg, rgba(226, 243, 255, 0.72) 0%, rgba(242, 249, 236, 0.86) 100%),
+        url('img/hero-2027-bg.jpg') center bottom / cover no-repeat;
+    }
+    [data-theme="dark"] .book-stage {
+      background:
+        linear-gradient(180deg, rgba(16, 28, 24, 0.88), rgba(14, 24, 30, 0.94)),
+        url('img/hero-2027-bg.jpg') center bottom / cover no-repeat;
+    }
+
+    .book-hint-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.34rem 0.95rem;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid rgba(76, 109, 44, 0.22);
+      color: #365024;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(42, 82, 68, 0.08);
+      backdrop-filter: blur(8px);
+      flex: none;
+    }
+    .book-hint-top .pulse-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #5b8c32;
+      animation: pulse 1.6s infinite;
+    }
+
+    /* 뷰포트 높이와 너비 모두 맞춰 스크롤 없이 완벽히 중앙에 꽉 차는 책 크기 */
+    .book-viewport {
+      --avail-h: calc(100dvh - 220px);
+      --page-h: clamp(360px, var(--avail-h), 640px);
+      --page-w: min(44vw, 490px, calc(var(--page-h) / 1.24));
+      --final-h: calc(var(--page-w) * 1.24);
+      position: relative;
+      width: calc(var(--page-w) * 2);
+      height: var(--final-h);
+      perspective: 2500px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+      flex: none;
+    }
+
+    .book {
+      position: relative;
+      width: calc(var(--page-w) * 2);
+      height: var(--final-h);
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+    }
+    .book.is-cover {
+      transform: translateX(calc(var(--page-w) * -0.5));
+    }
+
+    .book::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -20px;
+      width: 90%;
+      height: 32px;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at center, rgba(24, 48, 34, 0.28) 0%, rgba(24, 48, 34, 0) 72%);
+      pointer-events: none;
+      transition: width 0.85s ease, left 0.85s ease;
+    }
+    .book.is-cover::after {
+      left: 75%;
+      width: 46%;
+    }
+
+    /* 책 양쪽 종이 두께 스택 */
+    .book-stack-right {
+      position: absolute;
+      top: 4px;
+      left: var(--page-w);
+      width: calc(var(--page-w) + 10px);
+      height: calc(var(--final-h) - 8px);
+      border-radius: 0 12px 12px 0;
+      background: repeating-linear-gradient(90deg, #f8f6ef 0px, #f8f6ef 2px, #e3ded0 2px, #e3ded0 3px);
+      box-shadow: 5px 10px 26px rgba(26, 52, 38, 0.22);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .book-stack-left {
+      position: absolute;
+      top: 4px;
+      left: -9px;
+      width: calc(var(--page-w) + 9px);
+      height: calc(var(--final-h) - 8px);
+      border-radius: 12px 0 0 12px;
+      background: repeating-linear-gradient(90deg, #e3ded0 0px, #e3ded0 1px, #f8f6ef 1px, #f8f6ef 3px);
+      box-shadow: -5px 10px 26px rgba(26, 52, 38, 0.18);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      z-index: 0;
+    }
+    .book:not(.is-cover) .book-stack-left { opacity: 1; }
+
+    /* 고정 오른쪽 마지막 면 (Spread 5 오른쪽: 오시는 길 연락처/헌금) */
+    .book-back-base {
+      position: absolute;
+      top: 0;
+      left: var(--page-w);
+      width: var(--page-w);
+      height: var(--final-h);
+      border-radius: 0 12px 12px 0;
+      overflow: hidden;
+      background: #fdfcf7;
+      border: 1px solid rgba(68, 92, 54, 0.18);
+      box-shadow: inset 18px 0 28px -18px rgba(32, 54, 38, 0.25);
+      z-index: 1;
+    }
+
+    /* 넘어가는 종이(Leaf) */
+    .leaf {
+      position: absolute;
+      top: 0;
+      left: var(--page-w);
+      width: var(--page-w);
+      height: var(--final-h);
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.88s cubic-bezier(0.645, 0.045, 0.355, 1);
+      cursor: pointer;
+    }
+    .leaf.flipped { transform: rotateY(-180deg); }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      background: #fdfcf7;
+      border: 1px solid rgba(68, 92, 54, 0.18);
+    }
+    .face-front {
+      border-radius: 0 12px 12px 0;
+      box-shadow: inset 18px 0 26px -18px rgba(24, 44, 30, 0.24);
+    }
+    .face-back {
+      transform: rotateY(180deg);
+      border-radius: 12px 0 0 12px;
+      box-shadow: inset -18px 0 26px -18px rgba(24, 44, 30, 0.24);
+    }
+    .face::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .face-front::after {
+      background: linear-gradient(90deg, rgba(0,0,0,0.08), rgba(255,255,255,0.22) 45%, rgba(0,0,0,0.12));
+    }
+    .face-back::after {
+      background: linear-gradient(270deg, rgba(0,0,0,0.08), rgba(255,255,255,0.2) 45%, rgba(0,0,0,0.12));
+    }
+    .leaf.turning .face::after { opacity: 1; }
+
+    /* 표지(Leaf 0 앞면) */
+    .cover-face {
+      background: #d8eefb;
+      border: none;
+      box-shadow:
+        inset 14px 0 24px -10px rgba(20, 42, 26, 0.38),
+        inset 2px 0 0 rgba(255,255,255,0.45);
+    }
+    .cover-face img.cover-art {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 종이 귀퉁이 접힘(Page Curl) */
+    .page-curl {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 52px;
+      height: 52px;
+      background: linear-gradient(315deg, rgba(36, 62, 42, 0.22) 0%, rgba(255,255,255,0.92) 46%, #f4f1e6 50%, rgba(255,255,255,0) 52%);
+      border-top-left-radius: 10px;
+      box-shadow: -3px -3px 10px rgba(24, 48, 34, 0.16);
+      transition: width 0.25s ease, height 0.25s ease;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .leaf:not(.flipped):hover .page-curl { width: 76px; height: 76px; }
+    .cover-cta-pill {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      z-index: 6;
+      padding: 0.48rem 0.95rem;
+      border-radius: 999px;
+      background: rgba(54, 82, 34, 0.9);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(20, 44, 24, 0.28);
+      pointer-events: none;
+      transition: transform 0.25s ease;
+    }
+    .leaf:not(.flipped):hover .cover-cta-pill { transform: translate(-6px, -4px); }
+
+    /* 속지 공통 레이아웃 */
+    .page-pad {
+      height: 100%;
+      padding: clamp(0.95rem, 1.9vw, 1.65rem);
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 85% 12%, rgba(226, 243, 255, 0.52), transparent 46%),
+        radial-gradient(circle at 15% 90%, rgba(235, 245, 221, 0.62), transparent 50%),
+        #fdfcf7;
+      color: #223228;
+    }
+    .page-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      align-self: flex-start;
+      padding: 0.2rem 0.68rem;
+      border-radius: 999px;
+      background: #e6f3fc;
+      color: #3678b2;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .page-tag.green { background: #eef6e4; color: #4c6d2c; }
+    .page-tag.red { background: #fdeeee; color: #c0392b; }
+
+    .page-title {
+      margin: 0.55rem 0 0.28rem;
+      font-family: var(--font-display);
+      font-size: clamp(1.08rem, 0.95rem + 0.65vw, 1.48rem);
+      color: #233a1b;
+      line-height: 1.28;
+    }
+    .page-desc {
+      margin: 0;
+      font-size: clamp(0.78rem, 0.74rem + 0.18vw, 0.86rem);
+      color: #556b5e;
+      line-height: 1.6;
+    }
+    .page-foot {
+      margin-top: auto;
+      padding-top: 0.6rem;
+      border-top: 1px dashed rgba(76, 109, 44, 0.22);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: #6a8072;
+    }
+    .face-front .page-foot { padding-right: 46px; }
+
+    /* 교회소개 요소 */
+    .vision-calli {
+      width: min(82%, 270px);
+      margin: 0.7rem auto 0.45rem;
+    }
+    .vision-verse {
+      margin: 0.6rem 0;
+      padding: 0.85rem 1rem;
+      border-left: 3px solid #9ab851;
+      border-radius: 0 10px 10px 0;
+      background: rgba(238, 246, 228, 0.76);
+      font-family: var(--font-display);
+      font-size: clamp(0.82rem, 0.76rem + 0.25vw, 0.94rem);
+      line-height: 1.62;
+      color: #2a3e22;
+    }
+    .vision-verse small {
+      display: block;
+      margin-top: 0.4rem;
+      font-family: var(--font-body);
+      color: #4c6d2c;
+      font-weight: 700;
+      font-size: 0.76rem;
+    }
+    .about-mini-poster {
+      margin: 0.65rem auto 0.6rem;
+      width: min(64%, 220px);
+      aspect-ratio: 4/5;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 4px solid #fff;
+      box-shadow: 0 10px 24px rgba(24, 52, 36, 0.16);
+      cursor: zoom-in;
+    }
+    .about-mini-poster img { width: 100%; height: 100%; object-fit: cover; }
+
+    .info-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.45rem;
+      margin-top: 0.5rem;
+    }
+    .info-pill {
+      padding: 0.52rem 0.68rem;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid rgba(76, 109, 44, 0.16);
+      font-size: 0.78rem;
+    }
+    .info-pill small { display: block; color: #678070; font-size: 0.68rem; }
+    .info-pill strong { color: #2b451f; }
+
+    /* 예배안내 카드 */
+    .sched-book-list {
+      margin-top: 0.75rem;
+      display: grid;
+      gap: 0.6rem;
+    }
+    .sched-book-card {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.72rem 0.9rem;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid rgba(76, 109, 44, 0.16);
+      box-shadow: 0 4px 12px rgba(36, 74, 56, 0.05);
+    }
+    .sched-book-card .hanja {
+      width: 38px; height: 38px; border-radius: 50%; flex: none;
+      background: linear-gradient(135deg, #4f732e, #4a8ec8);
+      color: #fff; font-family: var(--font-display); font-weight: 700;
+      display: grid; place-items: center; font-size: 1rem;
+    }
+    .sched-book-card h3 { font-size: 0.92rem; color: #223228; margin: 0; }
+    .sched-book-card .t { font-size: 0.84rem; font-weight: 700; color: #4c6d2c; }
+    .sched-book-card .p { font-size: 0.74rem; color: #687f71; }
+
+    .live-callout {
+      margin-top: 0.85rem;
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #fff6f6, #fff);
+      border: 1px solid rgba(208, 66, 66, 0.28);
+      font-size: 0.8rem;
+      color: #4b3232;
+    }
+    .live-callout strong { color: #c0392b; display: block; margin-bottom: 0.2rem; }
+
+    /* 교회소식 (주보 1면/2면) */
+    .bulletin-sheet {
+      margin-top: 0.6rem;
+      flex: 1;
+      min-height: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(76, 109, 44, 0.2);
+      background: #fff;
+      box-shadow: 0 6px 16px rgba(28, 56, 40, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bulletin-sheet img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #f9faf8;
+    }
+
+    /* 유튜브 영상 페이지 */
+    .yt-book-box {
+      position: relative;
+      margin: 0.65rem auto 0;
+      width: 100%;
+      flex: 1;
+      min-height: 220px;
+      max-height: 360px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #101915;
+      box-shadow: 0 10px 24px rgba(24, 48, 34, 0.2);
+      border: 2px solid rgba(76, 109, 44, 0.22);
+    }
+    .yt-book-box img.yt-poster { width: 100%; height: 100%; object-fit: contain; background: #101915; transition: opacity 0.25s ease; }
+    .yt-book-box.playing img.yt-poster { opacity: 0; pointer-events: none; }
+    .yt-book-box iframe,
+    .yt-book-box #ytPlayerHost {
+      position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+      opacity: 0; transition: opacity 0.35s ease;
+    }
+    .yt-book-box.playing iframe,
+    .yt-book-box.playing #ytPlayerHost { opacity: 1; }
+    .yt-play-badge {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      background: rgba(16, 30, 22, 0.28); pointer-events: none; transition: opacity 0.3s;
+    }
+    .yt-book-box.playing .yt-play-badge { opacity: 0; }
+    .yt-play-circle {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: rgba(214, 48, 49, 0.92); color: #fff;
+      display: grid; place-items: center; font-size: 1.25rem;
+    }
+
+    .yt-link-stack {
+      margin-top: 0.75rem;
+      display: grid;
+      gap: 0.55rem;
+    }
+    .yt-card-link {
+      display: block;
+      padding: 0.72rem 0.9rem;
+      border-radius: 11px;
+      background: #fff;
+      border: 1px solid rgba(76, 109, 44, 0.18);
+      transition: transform 0.18s, border-color 0.18s;
+    }
+    .yt-card-link:hover { transform: translateX(3px); border-color: #4c6d2c; }
+    .yt-card-link.live { border-color: rgba(208, 66, 66, 0.45); background: #fff9f9; }
+    .yt-card-link strong { display: block; font-size: 0.85rem; color: #223228; }
+    .yt-card-link.live strong { color: #c0392b; }
+    .yt-card-link span { display: block; font-size: 0.74rem; color: #61786a; margin-top: 0.15rem; }
+
+    /* 오시는 길 지도 & 연락처 */
+    .map-book-frame {
+      margin-top: 0.6rem;
+      flex: 1;
+      min-height: 165px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(76, 109, 44, 0.2);
+      background: #eaf3fa;
+    }
+    .map-book-frame iframe { width: 100%; height: 100%; border: 0; }
+
+    .bus-mini {
+      margin-top: 0.55rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid rgba(76, 109, 44, 0.15);
+      font-size: 0.74rem;
+      line-height: 1.5;
+      color: #4b6154;
+    }
+    .bus-mini strong { color: #365024; }
+
+    .contact-book-list {
+      margin: 0.65rem 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.48rem;
+    }
+    .contact-book-list li {
+      padding: 0.58rem 0.78rem;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid rgba(76, 109, 44, 0.15);
+      font-size: 0.8rem;
+      line-height: 1.48;
+    }
+    .contact-book-list li strong {
+      display: block;
+      font-size: 0.7rem;
+      color: #3678b2;
+      letter-spacing: 0.06em;
+    }
+
+    .mini-actions {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-top: 0.65rem;
+    }
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.4rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid rgba(76, 109, 44, 0.28);
+      background: #fff;
+      color: #365024;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: #eef6e4; }
+    .mini-btn.primary { background: #4c6d2c; color: #fff; border-color: #4c6d2c; }
+    .mini-btn.live { border-color: #d64545; color: #c0392b; background: #fff6f6; }
+
+    /* 하단 6단계 책장 네비게이션 */
+    .book-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 0.45rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(76, 109, 44, 0.22);
+      box-shadow: 0 8px 24px rgba(34, 68, 50, 0.12);
+      backdrop-filter: blur(10px);
+      flex: none;
+    }
+    .book-ctrl-btn {
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid rgba(76, 109, 44, 0.25);
+      background: #fff;
+      color: #2f4a1f;
+      font-size: 0.8rem;
+      font-weight: 700;
+      transition: all 0.18s;
+    }
+    .book-ctrl-btn:hover:not(:disabled) {
+      background: #4c6d2c;
+      color: #fff;
+      border-color: #4c6d2c;
+    }
+    .book-ctrl-btn:disabled { opacity: 0.36; cursor: default; }
+    .book-step-dots {
+      display: flex;
+      gap: 0.22rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .step-pill {
+      padding: 0.36rem 0.68rem;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #556b5e;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-pill:hover { background: #eef6e4; color: #365024; }
+    .step-pill.on {
+      background: linear-gradient(135deg, #4f732e, #4a8ec8);
+      color: #fff;
+    }
+
+    /* 모바일 대응: 단면 책장 넘김 */
+    @media (max-width: 860px) {
+      body.book-fullscreen { height: auto; min-height: 100dvh; overflow-y: auto; }
+      .book-stage { justify-content: flex-start; padding: 1rem 0.75rem 1.8rem; }
+      .book-viewport {
+        --page-w: min(88vw, 390px);
+        --final-h: calc(var(--page-w) * 1.32);
+        width: var(--page-w);
+        height: var(--final-h);
+      }
+      .book { width: var(--page-w); height: var(--final-h); transform: none !important; }
+      .book::after { left: 50% !important; width: 82% !important; }
+      .book-stack-left { display: none; }
+      .book-stack-right, .book-back-base, .leaf { left: 0; }
+      .leaf.flipped { transform: rotateY(-170deg); opacity: 0; pointer-events: none; }
+    }
+
+    /* 모바일(<=860px) 11장 전체 단면 3D 책장 모드 (왼쪽/오른쪽 면 누락 없이 모두 표시) */
+    .mode-switch-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.76rem;
+      color: #556b5e;
+      margin-top: 0.15rem;
+    }
+    .mode-switch-bar a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.28rem 0.72rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(76, 109, 44, 0.25);
+      color: #365024;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .mode-switch-bar a:hover { background: #eef6e4; }
+
+    body.mobile-single-mode {
+      height: auto;
+      min-height: 100dvh;
+      overflow-y: auto;
+    }
+    body.mobile-single-mode .book-stage {
+      justify-content: flex-start;
+      padding: 0.75rem 0.7rem 1.5rem;
+      gap: 0.65rem;
+    }
+    body.mobile-single-mode .book-hint-top {
+      font-size: 0.75rem;
+      padding: 0.3rem 0.8rem;
+      text-align: center;
+    }
+    body.mobile-single-mode .book-viewport {
+      --page-w: min(92vw, 410px);
+      --final-h: clamp(465px, 66dvh, 590px);
+      width: var(--page-w);
+      height: var(--final-h);
+      perspective: 1800px;
+    }
+    body.mobile-single-mode .book {
+      width: var(--page-w);
+      height: var(--final-h);
+      transform: none !important;
+    }
+    body.mobile-single-mode .book::after {
+      left: 50% !important;
+      width: 84% !important;
+    }
+    body.mobile-single-mode .book-stack-left { display: none; }
+    body.mobile-single-mode .book-stack-right {
+      left: 0;
+      width: calc(var(--page-w) + 6px);
+      height: calc(var(--final-h) - 8px);
+    }
+    .m-sheet {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fdfcf7;
+      border: 1px solid rgba(68, 92, 54, 0.2);
+      box-shadow: 0 10px 26px rgba(24, 48, 34, 0.16);
+      transform-origin: left center;
+      transition: transform 0.62s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.45s ease;
+      cursor: pointer;
+    }
+    .m-sheet .face {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: 100%;
+      transform: none !important;
+      border: none;
+      border-radius: 12px;
+      backface-visibility: visible;
+      -webkit-backface-visibility: visible;
+      overflow-y: auto;
+    }
+    .m-sheet.flipped {
+      transform: rotateY(-135deg);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .m-sheet .page-pad {
+      padding: 1rem 1rem 0.9rem;
+    }
+    .m-sheet .about-mini-poster {
+      width: min(56%, 185px);
+      margin: 0.45rem auto;
+    }
+    .m-sheet .vision-calli {
+      width: min(76%, 220px);
+      margin: 0.4rem auto;
+    }
+    .m-sheet .map-book-frame {
+      min-height: 200px;
+    }
+    body.mobile-single-mode .book-controls {
+      border-radius: 18px;
+      padding: 0.45rem 0.55rem;
+      max-width: min(94vw, 420px);
+    }
+    body.mobile-single-mode .step-pill {
+      padding: 0.3rem 0.52rem;
+      font-size: 0.72rem;
+    }
+    body.mobile-single-mode .book-ctrl-btn {
+      padding: 0.35rem 0.72rem;
+      font-size: 0.76rem;
+    }
+  </style>
+</head>
+<body class="book-fullscreen">
+  <div id="site-top"></div>
+
+  <main id="main" class="book-main">
+    <section class="book-stage" id="bookStage">
+      <div class="book-hint-top">
+        <span class="pulse-dot"></span>
+        <span id="hintLabel">표지를 클릭하거나 넘겨보세요 — 교회소개 · 예배안내 · 교회소식 · 유튜브 · 오시는길</span>
+      </div>
+
+      <div class="book-viewport" id="bookViewport">
+        <div class="book is-cover" id="book">
+          <div class="book-stack-left" aria-hidden="true"></div>
+          <div class="book-stack-right" aria-hidden="true"></div>
+
+          <!-- 고정 오른쪽 마지막 면 (Spread 5 오른쪽: 오시는 길 연락처/온라인 헌금) -->
+          <div class="book-back-base">
+            <div class="page-pad">
+              <span class="page-tag green">Contact · 광선교회</span>
+              <h2 class="page-title">교회 안내 및 연락처</h2>
+              <p class="page-desc">처음 방문하시는 분도 편안하게 예배에 참여하실 수 있도록 안내해 드립니다.</p>
+              <ul class="contact-book-list">
+                <li><strong>ADDRESS</strong>울산광역시 동구 양지3길 24 (화정동) · 우 44074</li>
+                <li><strong>TEL / E-MAIL</strong>052-235-5004 · jehohw92@gmail.com</li>
+                <li><strong>담임목사 · 창립</strong>김인병 목사 · 1983년 3월 21일</li>
+                <li><strong>온라인 헌금</strong>농협 351-0986-0884-03</li>
+              </ul>
+              <div class="mini-actions" onclick="event.stopPropagation();">
+                <button class="mini-btn primary" type="button" onclick="goSpread(0);">↺ 표지로 돌아가기</button>
+                <a class="mini-btn" href="album.html">은혜앨범</a>
+                <a class="mini-btn" href="share.html">은혜나누기</a>
+              </div>
+              <div class="page-foot">
+                <span>© 2027 기독교 한국침례회 광선교회</span>
+                <span>10 / 10</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- LEAF 4: 앞면 = Spread 4 오른쪽(유튜브 채널 링크), 뒷면 = Spread 5 왼쪽(오시는 길 지도) -->
+          <div class="leaf" data-leaf="4">
+            <div class="face face-front">
+              <div class="page-pad">
+                <span class="page-tag red">Channel · 바로가기</span>
+                <h2 class="page-title">예배 다시보기 · 라이브</h2>
+                <p class="page-desc">광선교회 공식 유튜브 <strong>@광선교회</strong>에서 모든 예배를 함께하실 수 있습니다.</p>
+                <div class="yt-link-stack" onclick="event.stopPropagation();">
+                  <a class="yt-card-link live" href="https://www.youtube.com/@광선교회/live" target="_blank" rel="noopener">
+                    <strong>🔴 실시간 예배 (라이브)</strong>
+                    <span>예배 시간에 누르면 실시간 방송으로 바로 연결됩니다</span>
+                  </a>
+                  <a class="yt-card-link" href="https://www.youtube.com/@광선교회" target="_blank" rel="noopener">
+                    <strong>공식 유튜브 채널 @광선교회</strong>
+                    <span>구독하고 모든 예배·설교 말씀 받아보기</span>
+                  </a>
+                  <a class="yt-card-link" href="https://www.youtube.com/@광선교회/streams" target="_blank" rel="noopener">
+                    <strong>지난 실시간 예배 아카이브</strong>
+                    <span>주일·수요·새벽예배 전체 다시보기</span>
+                  </a>
+                  <a class="yt-card-link" href="https://www.youtube.com/@광선교회/videos" target="_blank" rel="noopener">
+                    <strong>설교 영상 모음</strong>
+                    <span>업로드된 주일·특별 설교 말씀</span>
+                  </a>
+                </div>
+                <div class="page-foot">
+                  <span>다음 장: 오시는길 ▸</span>
+                  <span>8 / 10</span>
+                </div>
+              </div>
+              <div class="page-curl"></div>
+            </div>
+            <div class="face face-back">
+              <div class="page-pad">
+                <span class="page-tag">Visit Us · 오시는길</span>
+                <h2 class="page-title">오시는 길 · 교통안내</h2>
+                <div class="map-book-frame" onclick="event.stopPropagation();">
+                  <iframe id="visitMapFrame" title="광선교회 지도" src="about:blank" loading="lazy"></iframe>
+                </div>
+                <div class="bus-mini">
+                  <strong>🚌 농수산물시장 정류장</strong> (도보 약 2분): 동구51·52·54, 31·32·36번<br>
+                  <strong>🚌 울산과학대학앞</strong> (도보 3~5분): 101·106·107·111·114·124·131·721·741·1421번
+                </div>
+                <div class="page-foot">
+                  <span>◂ 이전 장: 유튜브영상</span>
+                  <span>9 / 10</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LEAF 3: 앞면 = Spread 3 오른쪽(교회소식 주보 2면·광고), 뒷면 = Spread 4 왼쪽(유튜브 영상 재생) -->
+          <div class="leaf" data-leaf="3">
+            <div class="face face-front">
+              <div class="page-pad">
+                <span class="page-tag green">Church News · 교회광고</span>
+                <h2 class="page-title" id="adPageTitle">이번 주 교회 광고 · 예배순서</h2>
+                <p class="page-desc" id="adPageSub">최신 주보 내면을 자동으로 불러옵니다.</p>
+                <div class="bulletin-sheet" id="bulletinPage2Box" onclick="event.stopPropagation();">
+                  <div class="muted" style="font-size:.82rem;">최신 주보 광고를 불러오는 중…</div>
+                </div>
+                <div class="mini-actions" onclick="event.stopPropagation();">
+                  <button class="mini-btn primary" type="button" id="openBulletinBtn2">📖 주보 크게 보기</button>
+                  <a class="mini-btn" href="news.html">지난 주보 전체보기</a>
+                </div>
+                <div class="page-foot">
+                  <span>다음 장: 유튜브영상 ▸</span>
+                  <span>6 / 10</span>
+                </div>
+              </div>
+              <div class="page-curl"></div>
+            </div>
+            <div class="face face-back">
+              <div class="page-pad">
+                <span class="page-tag red">YouTube · 유튜브영상</span>
+                <h2 class="page-title">광선교회 설교 · 쇼츠 영상</h2>
+                <p class="page-desc">자동 자막 없이 깔끔하게 재생됩니다. 원하시는 다른 말씀 영상도 바로 전환하세요.</p>
+                <div class="yt-book-box" id="ytBookBox" onclick="event.stopPropagation();">
+                  <img class="yt-poster" id="ytPoster" src="img/hero-2027-bg.jpg" alt="유튜브 영상 썸네일">
+                  <div class="yt-play-badge"><div class="yt-play-circle">▶</div></div>
+                  <div id="ytPlayerHost"></div>
+                </div>
+                <div class="mini-actions" onclick="event.stopPropagation();">
+                  <button class="mini-btn primary" type="button" id="nextShortBtn">↻ 다른 영상 보기</button>
+                  <a class="mini-btn live" href="https://www.youtube.com/@광선교회/live" target="_blank" rel="noopener">🔴 라이브 바로가기</a>
+                </div>
+                <div class="page-foot">
+                  <span>◂ 이전 장: 교회소식</span>
+                  <span>7 / 10</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LEAF 2: 앞면 = Spread 2 오른쪽(주중예배), 뒷면 = Spread 3 왼쪽(교회소식 주보 1면) -->
+          <div class="leaf" data-leaf="2">
+            <div class="face face-front">
+              <div class="page-pad">
+                <span class="page-tag green">Weekday Worship</span>
+                <h2 class="page-title">주중 예배 · 온라인 예배</h2>
+                <p class="page-desc">한 주간의 삶 속에서도 말씀과 기도로 하나님 앞에 나아갑니다.</p>
+                <div class="sched-book-list">
+                  <div class="sched-book-card">
+                    <span class="hanja">水</span>
+                    <div>
+                      <h3>수요예배</h3>
+                      <div class="t">매주 수요일 오후 8:00</div>
+                      <div class="p">본당 · 말씀과 기도의 자리</div>
+                    </div>
+                  </div>
+                  <div class="sched-book-card">
+                    <span class="hanja">晨</span>
+                    <div>
+                      <h3>새벽기도회</h3>
+                      <div class="t">월 ~ 금 오전 5:30</div>
+                      <div class="p">본당 · 하루의 첫 시간을 주님께</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="live-callout">
+                  <strong>🔴 유튜브 실시간 예배 안내</strong>
+                  현장 참석이 어려우실 때는 공식 유튜브 채널 <strong>@광선교회</strong>에서 실시간으로 함께 예배드리실 수 있습니다.
+                </div>
+                <div class="page-foot">
+                  <span>다음 장: 교회소식 ▸</span>
+                  <span>4 / 10</span>
+                </div>
+              </div>
+              <div class="page-curl"></div>
+            </div>
+            <div class="face face-back">
+              <div class="page-pad">
+                <span class="page-tag">Church News · 교회소식</span>
+                <h2 class="page-title" id="bulletinTitle">이번 주 주보</h2>
+                <p class="page-desc" id="bulletinDate">가장 최신 주보 1면을 자동으로 보여드립니다.</p>
+                <div class="bulletin-sheet" id="bulletinPage1Box" onclick="event.stopPropagation();">
+                  <div class="muted" style="font-size:.82rem;">주보 1면을 불러오는 중…</div>
+                </div>
+                <div class="page-foot">
+                  <span>◂ 이전 장: 예배안내</span>
+                  <span>5 / 10</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LEAF 1: 앞면 = Spread 1 오른쪽(교회소개 포스터/기본정보), 뒷면 = Spread 2 왼쪽(주일예배) -->
+          <div class="leaf" data-leaf="1">
+            <div class="face face-front">
+              <div class="page-pad">
+                <span class="page-tag">About Church · 2027</span>
+                <h2 class="page-title">광선교회에 오신 것을 환영합니다</h2>
+                <div class="about-mini-poster" id="posterCard" onclick="event.stopPropagation();" title="클릭하여 2027 포스터 크게 보기">
+                  <img src="img/poster-2027.jpg" alt="2027년 움직이는 교회 포스터">
+                </div>
+                <div class="info-pills">
+                  <div class="info-pill"><small>교단</small><strong>기독교 한국침례회</strong></div>
+                  <div class="info-pill"><small>담임목사</small><strong>김인병 목사</strong></div>
+                  <div class="info-pill"><small>창립일</small><strong>1983. 3. 21</strong></div>
+                  <div class="info-pill"><small>위치</small><strong>울산 동구 화정동</strong></div>
+                </div>
+                <div class="page-foot">
+                  <span>다음 장: 예배안내 ▸</span>
+                  <span>2 / 10</span>
+                </div>
+              </div>
+              <div class="page-curl"></div>
+            </div>
+            <div class="face face-back">
+              <div class="page-pad">
+                <span class="page-tag">Worship Schedule · 예배안내</span>
+                <h2 class="page-title">주일 예배 안내</h2>
+                <p class="page-desc">온 세대가 함께 기쁨으로 예배하는 주일 예배 시간입니다.</p>
+                <div class="sched-book-list">
+                  <div class="sched-book-card">
+                    <span class="hanja">主</span>
+                    <div>
+                      <h3>주일오전예배</h3>
+                      <div class="t">주일 오전 10:40</div>
+                      <div class="p">본당 · 온 성도 연합예배</div>
+                    </div>
+                  </div>
+                  <div class="sched-book-card">
+                    <span class="hanja">午</span>
+                    <div>
+                      <h3>주일오후예배</h3>
+                      <div class="t">주일 오후 2:00</div>
+                      <div class="p">본당 · 찬양과 말씀 교제</div>
+                    </div>
+                  </div>
+                  <div class="sched-book-card">
+                    <span class="hanja">世</span>
+                    <div>
+                      <h3>미래세대예배</h3>
+                      <div class="t">주일 오전 9:00</div>
+                      <div class="p">비전홀 · 다음 세대 예배</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="page-foot">
+                  <span>◂ 이전 장: 교회소개</span>
+                  <span>3 / 10</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LEAF 0: 앞면 = 표지(2027 포스터), 뒷면 = Spread 1 왼쪽(교회소개 비전) -->
+          <div class="leaf" data-leaf="0">
+            <div class="face face-front cover-face">
+              <img class="cover-art" src="img/poster-2027.jpg" alt="2027년 광선교회 표어 움직이는 교회">
+              <div class="page-curl"></div>
+              <div class="cover-cta-pill">책장 넘기기 ▸</div>
+            </div>
+            <div class="face face-back">
+              <div class="page-pad">
+                <span class="page-tag green">2027 Vision · 교회소개</span>
+                <img class="vision-calli" src="img/title-calli-2027.png" alt="움직이는 교회">
+                <div class="vision-verse">
+                  “그에게서 온 몸이 각 마디를 통하여 도움을 받음으로 연결되고 결합되어 각 지체의 분량대로 역사하여 그 몸을 자라게 하며 사랑 안에서 스스로 세우느니라.”
+                  <small>— 에베소서 4장 16절</small>
+                </div>
+                <p class="page-desc">
+                  저희 광선교회는 1983년 창립 이래 말씀과 기도, 사랑의 교제 안에서 하나님의 뜻을 따라 세워져 가는 공동체입니다. 2027년 한 해는 <strong>「움직이는 교회」</strong>라는 표어 아래 모든 세대가 손을 맞잡고 복음과 사랑의 발걸음을 함께 내딛습니다.
+                </p>
+                <div class="page-foot">
+                  <span>◂ 표지 덮기</span>
+                  <span>1 / 10</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 하단 6단계 책장 네비게이션 -->
+      <div class="book-controls">
+        <button class="book-ctrl-btn" id="prevBtn" type="button">◀ 이전</button>
+        <div class="book-step-dots" id="stepDots">
+          <button class="step-pill on" data-go="0" type="button">① 표지</button>
+          <button class="step-pill" data-go="1" type="button">② 교회소개</button>
+          <button class="step-pill" data-go="2" type="button">③ 예배안내</button>
+          <button class="step-pill" data-go="3" type="button">④ 교회소식</button>
+          <button class="step-pill" data-go="4" type="button">⑤ 유튜브영상</button>
+          <button class="step-pill" data-go="5" type="button">⑥ 오시는길</button>
+        </div>
+                <button class="book-ctrl-btn" id="nextBtn" type="button">다음 ▶</button>
+      </div>
+      <div class="mode-switch-bar">
+        <span id="pageCounterText">표지 (0 / 10)</span>
+        <span>·</span>
+        <a href="index.html?mode=pc">💻 PC 버전으로 보기</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- 주보 / 포스터 확대 모달 -->
+  <div class="pdf-back" id="pdfBack"><div class="pdf-wrap">
+    <div class="pdf-bar"><h3 id="pdfTitle">주보</h3>
+      <div style="display:flex;gap:.5rem;"><a class="btn btn-ghost btn-sm" id="pdfDl" target="_blank" rel="noopener">원본 보기</a><button class="btn btn-primary btn-sm" id="pdfClose">닫기 ✕</button></div></div>
+    <div class="pdf-pages" id="pdfPages"></div>
+  </div></div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const book = document.getElementById('book');
+    const isMobileSingle = window.innerWidth <= 860 || /Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
+    const leaves = Array.from(document.querySelectorAll('.leaf')).sort((a, b) => +a.dataset.leaf - +b.dataset.leaf);
+    const backBase = document.querySelector('.book-back-base');
+
+    let mobileSheets = [];
+    if (isMobileSingle) {
+      document.body.classList.add('mobile-single-mode');
+      const orderedNodes = [
+        leaves[0].querySelector('.face-front'), // 0: 표지
+        leaves[0].querySelector('.face-back'),  // 1: 교회소개 ① (2027 비전)
+        leaves[1].querySelector('.face-front'), // 2: 교회소개 ② (포스터·기본정보)
+        leaves[1].querySelector('.face-back'),  // 3: 예배안내 ① (주일예배)
+        leaves[2].querySelector('.face-front'), // 4: 예배안내 ② (주중예배·실시간)
+        leaves[2].querySelector('.face-back'),  // 5: 교회소식 ① (주보 1면)
+        leaves[3].querySelector('.face-front'), // 6: 교회소식 ② (주보 2면·광고)
+        leaves[3].querySelector('.face-back'),  // 7: 유튜브영상 ① (설교·쇼츠 재생)
+        leaves[4].querySelector('.face-front'), // 8: 유튜브영상 ② (라이브·채널 링크)
+        leaves[4].querySelector('.face-back'),  // 9: 오시는길 ① (지도·버스)
+        backBase.querySelector('.page-pad'),    // 10: 오시는길 ② (연락처·헌금)
+      ];
+
+      leaves.forEach(l => l.remove());
+      backBase.remove();
+
+      mobileSheets = orderedNodes.map((node, idx) => {
+        const sheet = document.createElement('div');
+        sheet.className = 'm-sheet';
+        sheet.dataset.sheet = String(idx);
+        if (node.classList.contains('page-pad')) {
+          const faceWrap = document.createElement('div');
+          faceWrap.className = 'face';
+          faceWrap.appendChild(node);
+          sheet.appendChild(faceWrap);
+        } else {
+          sheet.appendChild(node);
+        }
+        book.appendChild(sheet);
+        return sheet;
+      });
+    }
+
+    const MAX_SPREAD = isMobileSingle ? mobileSheets.length - 1 : leaves.length;
+    const YT_INDEX = isMobileSingle ? 7 : 4;
+    const MAP_INDEX = isMobileSingle ? 9 : 5;
+    let currentSpread = 0;
+    let ytTimer = null;
+    let mapLoaded = false;
+    let shortList = (YOUTUBE.shorts || []).slice();
+    let currentVideoId = shortList[0] || 'ZT3gesBgRnY';
+
+    const HINTS_DESKTOP = [
+      '표지를 클릭하거나 넘겨보세요 — 교회소개 · 예배안내 · 교회소식 · 유튜브영상 · 오시는길',
+      '① 교회소개 — 2027년 「움직이는 교회」 비전과 광선교회 안내',
+      '② 예배안내 — 주일 예배 · 주중 예배 · 온라인 실시간 예배 시간표',
+      '③ 교회소식 — 가장 최신 주보 1면과 교회 광고면 (클릭 시 크게 보기)',
+      '④ 유튜브영상 — 공식 채널 @광선교회 설교·쇼츠 영상 (자동 자막 없음)',
+      '⑤ 오시는길 — 울산광역시 동구 양지3길 24 · 지도 · 버스 · 연락처'
+    ];
+
+    const HINTS_MOBILE = [
+      '표지를 터치하거나 좌우로 밀어 책장을 넘겨보세요',
+      '교회소개 (1/2) — 2027년 「움직이는 교회」 표어와 말씀',
+      '교회소개 (2/2) — 광선교회 안내 및 2027 주제 포스터',
+      '예배안내 (1/2) — 주일오전 · 주일오후 · 미래세대 예배',
+      '예배안내 (2/2) — 수요예배 · 새벽기도 · 온라인 실시간 예배',
+      '교회소식 (1/2) — 이번 주 주보 1면 (터치하면 크게 보기)',
+      '교회소식 (2/2) — 이번 주 교회 광고 · 예배순서',
+      '유튜브영상 (1/2) — 광선교회 설교 · 쇼츠 영상 재생',
+      '유튜브영상 (2/2) — 실시간 예배 라이브 및 채널 바로가기',
+      '오시는길 (1/2) — 교회 위치 지도 및 버스 교통안내',
+      '오시는길 (2/2) — 주소 · 전화 · 담임목사 · 온라인 헌금'
+    ];
+
+    const SECTION_TO_PAGE = isMobileSingle ? [0, 1, 3, 5, 7, 9] : [0, 1, 2, 3, 4, 5];
+    function pageToSection(p) {
+      if (!isMobileSingle) return p;
+      if (p === 0) return 0;
+      if (p <= 2) return 1;
+      if (p <= 4) return 2;
+      if (p <= 6) return 3;
+      if (p <= 8) return 4;
+      return 5;
+    }
+
+    function updateZIndices(target) {
+      if (isMobileSingle) {
+        mobileSheets.forEach((sheet, idx) => {
+          sheet.style.zIndex = String(mobileSheets.length + 10 - idx);
+        });
+        return;
+      }
+      leaves.forEach((leaf, idx) => {
+        leaf.style.zIndex = idx < target ? String(10 + idx) : String(30 - idx);
+      });
+    }
+
+    let ytPlayer = null;
+    let ytApiReady = !!(window.YT && window.YT.Player);
+    let ytPendingPlay = false;
+
+    function disableYoutubeCaptions(p) {
+      if (!p) return;
+      try { p.unloadModule('captions'); } catch {}
+      try { p.unloadModule('cc'); } catch {}
+      try { p.setOption('captions', 'track', {}); } catch {}
+      try { p.setOption('cc', 'track', {}); } catch {}
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytApiReady = true;
+      if (ytPendingPlay && currentSpread === YT_INDEX) {
+        ytPendingPlay = false;
+        mountAndPlayYoutube();
+      }
+    };
+
+    function mountAndPlayYoutube() {
+      const box = document.getElementById('ytBookBox');
+      if (!ytApiReady || !(window.YT && window.YT.Player)) {
+        ytPendingPlay = true;
+        return;
+      }
+      if (ytPlayer) {
+        try {
+          ytPlayer.loadVideoById({ videoId: currentVideoId });
+          ytPlayer.mute();
+          ytPlayer.playVideo();
+          disableYoutubeCaptions(ytPlayer);
+          setTimeout(() => disableYoutubeCaptions(ytPlayer), 400);
+          setTimeout(() => disableYoutubeCaptions(ytPlayer), 1200);
+          box.classList.add('playing');
+          return;
+        } catch {
+          try { ytPlayer.destroy(); } catch {}
+          ytPlayer = null;
+        }
+      }
+      const host = document.getElementById('ytPlayerHost');
+      host.innerHTML = '<div id="ytInnerPlayer"></div>';
+      ytPlayer = new YT.Player('ytInnerPlayer', {
+        host: 'https://www.youtube-nocookie.com',
+        videoId: currentVideoId,
+        width: '100%',
+        height: '100%',
+        playerVars: {
+          autoplay: 1, mute: 1, loop: 1, playlist: currentVideoId,
+          rel: 0, playsinline: 1, cc_load_policy: 0, iv_load_policy: 3, modestbranding: 1, origin: location.origin,
+        },
+        events: {
+          onReady: (e) => {
+            disableYoutubeCaptions(e.target);
+            e.target.mute();
+            e.target.playVideo();
+            box.classList.add('playing');
+            setTimeout(() => disableYoutubeCaptions(e.target), 500);
+            setTimeout(() => disableYoutubeCaptions(e.target), 1500);
+          },
+          onApiChange: (e) => disableYoutubeCaptions(e.target),
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING) {
+              disableYoutubeCaptions(e.target);
+            }
+          }
+        }
+      });
+    }
+
+    function stopYoutube() {
+      clearTimeout(ytTimer);
+      ytPendingPlay = false;
+      const box = document.getElementById('ytBookBox');
+      box.classList.remove('playing');
+      if (ytPlayer) {
+        try { ytPlayer.pauseVideo(); } catch {}
+      }
+    }
+
+    function startYoutube(delayMs = 700) {
+      clearTimeout(ytTimer);
+      const poster = document.getElementById('ytPoster');
+      poster.src = 'https://i.ytimg.com/vi/' + currentVideoId + '/hqdefault.jpg';
+      ytTimer = setTimeout(() => {
+        if (currentSpread !== YT_INDEX) return;
+        mountAndPlayYoutube();
+      }, delayMs);
+    }
+
+    function ensureMap() {
+      if (mapLoaded) return;
+      mapLoaded = true;
+      document.getElementById('visitMapFrame').src =
+        'https://maps.google.com/maps?q=%EC%9A%B8%EC%82%B0%EA%B4%91%EC%97%AD%EC%8B%9C%20%EB%8F%99%EA%B5%AC%20%EC%96%91%EC%A7%803%EA%B8%B8%2024&output=embed';
+    }
+
+    function updateControlsUI() {
+      document.getElementById('prevBtn').disabled = currentSpread === 0;
+      document.getElementById('nextBtn').disabled = currentSpread === MAX_SPREAD;
+      const hints = isMobileSingle ? HINTS_MOBILE : HINTS_DESKTOP;
+      document.getElementById('hintLabel').textContent = hints[currentSpread] || '';
+      const sec = pageToSection(currentSpread);
+      document.querySelectorAll('.step-pill').forEach(p => {
+        p.classList.toggle('on', +p.dataset.go === sec);
+      });
+      const counter = document.getElementById('pageCounterText');
+      if (counter) {
+        counter.textContent = currentSpread === 0
+          ? (isMobileSingle ? '표지 (0 / 10)' : '표지 (0 / 5)')
+          : (isMobileSingle ? currentSpread + ' / 10 쪽' : currentSpread + ' / 5 펼침');
+      }
+    }
+
+    function goSpread(target) {
+      target = Math.max(0, Math.min(MAX_SPREAD, target));
+      if (target === currentSpread) {
+        updateControlsUI();
+        return;
+      }
+
+      if (currentSpread === YT_INDEX && target !== YT_INDEX) stopYoutube();
+
+      if (isMobileSingle) {
+        mobileSheets.forEach((sheet, idx) => {
+          sheet.classList.toggle('flipped', idx < target);
+        });
+        currentSpread = target;
+      } else {
+        const goingForward = target > currentSpread;
+        leaves.forEach((leaf, idx) => {
+          const willBeFlipped = idx < target;
+          const isMoving = leaf.classList.contains('flipped') !== willBeFlipped;
+          if (isMoving) {
+            leaf.classList.add('turning');
+            leaf.style.zIndex = String(50 + (goingForward ? (MAX_SPREAD - idx) : idx));
+            setTimeout(() => leaf.classList.remove('turning'), 900);
+          }
+          leaf.classList.toggle('flipped', willBeFlipped);
+        });
+        currentSpread = target;
+        book.classList.toggle('is-cover', currentSpread === 0);
+        setTimeout(() => updateZIndices(currentSpread), 440);
+      }
+
+      updateControlsUI();
+      if (currentSpread === YT_INDEX) startYoutube(650);
+      if (currentSpread === MAP_INDEX) ensureMap();
+    }
+
+    if (isMobileSingle) {
+      mobileSheets.forEach((sheet) => {
+        sheet.addEventListener('click', (e) => {
+          if (e.target.closest('button, a, iframe')) return;
+          const rect = sheet.getBoundingClientRect();
+          const clickX = e.clientX - rect.left;
+          if (clickX < rect.width * 0.25 && currentSpread > 0) goSpread(currentSpread - 1);
+          else if (currentSpread < MAX_SPREAD) goSpread(currentSpread + 1);
+        });
+      });
+    } else {
+      leaves.forEach((leaf, idx) => {
+        leaf.addEventListener('click', (e) => {
+          if (e.target.closest('button, a, iframe')) return;
+          if (leaf.classList.contains('flipped')) goSpread(idx);
+          else goSpread(idx + 1);
+        });
+      });
+    }
+
+    let startX = null;
+    const vp = document.getElementById('bookViewport');
+    vp.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, a, iframe')) return;
+      startX = e.clientX;
+    });
+    vp.addEventListener('pointerup', (e) => {
+      if (startX === null) return;
+      const dx = e.clientX - startX;
+      startX = null;
+      if (dx < -40) goSpread(currentSpread + 1);
+      else if (dx > 40) goSpread(currentSpread - 1);
+    });
+
+    document.getElementById('prevBtn').onclick = () => goSpread(currentSpread - 1);
+    document.getElementById('nextBtn').onclick = () => goSpread(currentSpread + 1);
+    document.querySelectorAll('.step-pill').forEach(p => {
+      p.onclick = () => goSpread(SECTION_TO_PAGE[+p.dataset.go] ?? 0);
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') goSpread(currentSpread + 1);
+      if (e.key === 'ArrowLeft') goSpread(currentSpread - 1);
+    });
+
+    const HASH_TO_SECTION = { '#about': 1, '#worship': 2, '#news': 3, '#sermons': 4, '#visit': 5 };
+    document.addEventListener('DOMContentLoaded', () => {
+      if (location.hash && (location.hash in HASH_TO_SECTION)) {
+        goSpread(SECTION_TO_PAGE[HASH_TO_SECTION[location.hash]]);
+      }
+      const mapNav = {
+        'index.html': 0,
+        'index.html#about': 1,
+        'index.html#worship': 2,
+        'news.html': 3,
+        'index.html#sermons': 4,
+        'index.html#visit': 5,
+      };
+      setTimeout(() => {
+        document.querySelectorAll('#mainNav a').forEach(a => {
+          const href = a.getAttribute('href');
+          if (href in mapNav) {
+            a.addEventListener('click', (e) => {
+              e.preventDefault();
+              goSpread(SECTION_TO_PAGE[mapNav[href]]);
+              document.getElementById('mainNav')?.classList.remove('open');
+            });
+          }
+        });
+      }, 0);
+    });
+
+    (async () => {
+      try {
+        const r = await fetch('data/shorts.json?v=' + Date.now());
+        if (r.ok) {
+          const j = await r.json();
+          if (Array.isArray(j.ids) && j.ids.length) shortList = j.ids;
+        }
+      } catch {}
+      if (shortList.length) {
+        currentVideoId = shortList[0];
+        document.getElementById('ytPoster').src = 'https://i.ytimg.com/vi/' + currentVideoId + '/hqdefault.jpg';
+      }
+    })();
+
+    document.getElementById('nextShortBtn').onclick = () => {
+      if (shortList.length <= 1) return;
+      let next;
+      do { next = shortList[Math.floor(Math.random() * shortList.length)]; } while (next === currentVideoId);
+      currentVideoId = next;
+      startYoutube(80);
+    };
+
+    function openPdf(title, pageUrls, pdfUrl) {
+      document.getElementById('pdfTitle').textContent = title;
+      document.getElementById('pdfDl').href = pdfUrl;
+      document.getElementById('pdfBack').classList.add('on');
+      document.getElementById('pdfPages').innerHTML =
+        pageUrls.map(src => '<img src="' + esc(src) + '" loading="lazy" alt="미리보기">').join('');
+    }
+    document.getElementById('pdfClose').onclick = () => {
+      document.getElementById('pdfBack').classList.remove('on');
+      document.getElementById('pdfPages').innerHTML = '';
+    };
+    document.getElementById('posterCard').onclick = (e) => {
+      e.stopPropagation();
+      openPdf('2027년 광선교회 표어 — 움직이는 교회', ['img/poster-2027.jpg'], 'img/poster-2027.jpg');
+    };
+
+    (async () => {
+      try {
+        const snap = await db.collection('bulletins').orderBy('sunday', 'desc').limit(1).get();
+        if (snap.empty) {
+          document.getElementById('bulletinPage1Box').innerHTML = '<div class="muted">등록된 주보가 없습니다.</div>';
+          document.getElementById('bulletinPage2Box').innerHTML = '<div class="muted">등록된 광고가 없습니다.</div>';
+          return;
+        }
+        const b = { id: snap.docs[0].id, ...snap.docs[0].data() };
+        const pages = [];
+        for (let n = 1; n <= (b.pages || 1); n++) pages.push(pdfPageUrl(b.publicId, n));
+
+        document.getElementById('bulletinTitle').textContent = b.title;
+        document.getElementById('bulletinDate').textContent = b.sunday + ' · 이번 주 주보 (' + (b.pages || 1) + '면)';
+        document.getElementById('bulletinPage1Box').innerHTML =
+          '<img src="' + esc(pdfPageUrl(b.publicId, 1, 900)) + '" alt="' + esc(b.title) + ' 1면" style="cursor:zoom-in;">';
+
+        const p2 = b.pages >= 2 ? 2 : 1;
+        document.getElementById('adPageTitle').textContent = b.pages >= 2 ? '이번 주 교회 광고 · 예배순서' : b.title;
+        document.getElementById('adPageSub').textContent = b.sunday + ' 최신 주보 내면 자동 연동';
+        document.getElementById('bulletinPage2Box').innerHTML =
+          '<img src="' + esc(pdfPageUrl(b.publicId, p2, 900)) + '" alt="' + esc(b.title) + ' 광고면" style="cursor:zoom-in;">';
+
+        const openLatest = () => openPdf(b.title, pages, b.pdfUrl);
+        document.getElementById('openBulletinBtn2').onclick = (e) => { e.stopPropagation(); openLatest(); };
+        document.getElementById('bulletinPage1Box').onclick = (e) => { e.stopPropagation(); openLatest(); };
+        document.getElementById('bulletinPage2Box').onclick = (e) => { e.stopPropagation(); openLatest(); };
+      } catch (e) {
+        console.error(e);
+      }
+    })();
+
+    updateZIndices(0);
+    updateControlsUI();
+  </script>
+</body>
+</html>

@@ -45,7 +45,8 @@ const YOUTUBE = {
 const CHURCH = {
   name: "광선교회",
   fullName: "기독교 한국침례회 광선교회",
-  slogan: "복음, 하나님의 나라, 영혼구원의 교회",
+  year: "2027년",
+  slogan: "움직이는 교회 — 사랑 안에서 스스로 세우느니라 (에베소서 4:16)",
   founded: "1983. 3. 21",
   pastor: "김인병 목사",
   address: "울산광역시 동구 양지3길 24 (화정동)",

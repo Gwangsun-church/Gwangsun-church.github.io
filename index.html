@@ -3,19 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>광선교회 — 복음, 하나님의 나라, 영혼구원의 교회</title>
-  <meta name="description" content="기독교 한국침례회 광선교회 (울산 동구 화정동). 주일예배 오전 10:40, 수요예배 오후 8:00, 새벽기도 오전 5:30. 주보·설교영상·은혜앨범·은혜나누기. 담임 김인병 목사.">
-  <meta name="keywords" content="광선교회, 광선침례교회, 울산 교회, 울산 동구 교회, 화정동 교회, 침례교회, 김인병 목사">
+  <!-- PC(v2) / 모바일(v3 3D 책장) 자동 감지 라우터 -->
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var forced = params.get('mode');
+      if (forced === 'pc') {
+        try { sessionStorage.setItem('gwangsun_view_mode', 'pc'); } catch (e) {}
+        return;
+      }
+      if (forced === 'mobile') {
+        try { sessionStorage.setItem('gwangsun_view_mode', 'mobile'); } catch (e) {}
+        location.replace('mobile.html?mode=mobile' + location.hash);
+        return;
+      }
+      var saved = null;
+      try { saved = sessionStorage.getItem('gwangsun_view_mode'); } catch (e) {}
+      if (saved === 'pc') return;
+      var isMobileUA = /Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
+      var isNarrow = window.innerWidth <= 860;
+      if (saved === 'mobile' || isMobileUA || isNarrow) {
+        location.replace('mobile.html' + location.hash);
+      }
+    })();
+  </script>
+  <title>광선교회 — 2027 움직이는 교회</title>
+  <meta name="description" content="기독교 한국침례회 광선교회 (울산 동구 화정동). 2027년 표어: 움직이는 교회 — 사랑 안에서 스스로 세우느니라 (에베소서 4장 16절). 주일예배 오전 10:40, 수요예배 오후 8:00, 새벽기도 오전 5:30.">
+  <meta name="keywords" content="광선교회, 광선침례교회, 움직이는 교회, 울산 교회, 울산 동구 교회, 화정동 교회, 침례교회, 김인병 목사">
   <link rel="canonical" href="https://gwangsunchurch.kr/">
-  <link rel="icon" href="/favicon.ico" sizes="48x48">
-  <link rel="icon" href="/img/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <!-- 소셜 공유(카톡 등) 미리보기 -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="광선교회 — 복음, 하나님의 나라, 영혼구원의 교회">
-  <meta property="og:description" content="울산 동구 광선교회. 주일예배 오전 10:40 · 수요예배 오후 8:00 · 새벽기도 오전 5:30">
+  <meta property="og:title" content="광선교회 — 2027 움직이는 교회">
+  <meta property="og:description" content="사랑 안에서 스스로 세우느니라 (에베소서 4장 16절) · 울산 동구 광선교회">
   <meta property="og:url" content="https://gwangsunchurch.kr/">
-  <meta property="og:image" content="https://gwangsunchurch.kr/img/hero.jpg">
+  <meta property="og:image" content="https://gwangsunchurch.kr/img/poster-2027.jpg">
   <meta property="og:locale" content="ko_KR">
   <!-- 검색엔진용 교회 정보 -->
   <script type="application/ld+json">
@@ -38,7 +62,7 @@
   }
   </script>
   <link rel="stylesheet" href="css/style.css">
-</head>
+  </head>
 <body>
   <div id="site-top"></div>
 
@@ -46,9 +70,20 @@
     <!-- HERO -->
     <section class="hero" id="top">
       <div class="container hero-inner">
-        <span class="eyebrow">Ulsan · Kwangsun Baptist Church</span>
-        <h1>복음, 하나님의 나라,<br>영혼구원의 교회</h1>
-        <p class="scripture">“너는 내게 부르짖으라 내가 네게 응답하겠고<br>네가 알지 못하는 크고 은밀한 일을 네게 보이리라.”<br><span class="scripture-ref">- 예레미야 33장 3절 -</span></p>
+        <div class="hero-top-meta">
+          <span class="hero-year">2027년</span>
+          <span class="hero-line" aria-hidden="true"></span>
+          <span class="hero-church-badge">
+            <img src="img/icon-192.png" alt="" width="30" height="30">
+            <span>광선교회</span>
+          </span>
+        </div>
+        <h1 class="hero-calli">
+          <img src="img/title-calli-2027.png" alt="움직이는 교회">
+          <span class="sr-only">움직이는 교회</span>
+        </h1>
+        <p class="hero-subline">사랑 안에서 스스로 세우느니라</p>
+        <p class="hero-ref">에베소서 4장 16절</p>
         <div class="hero-actions">
           <a class="btn btn-accent" href="#sermons">설교영상 보기</a>
           <a class="btn btn-ghost" href="#visit">오시는 길</a>
@@ -60,17 +95,19 @@
     <section class="block" id="about">
       <div class="container">
         <div class="section-header">
-          <span class="section-kicker">About Church</span>
-          <h2>거룩하신 하나님을<br>예배하는 공동체</h2>
+          <span class="section-kicker">2027 Vision · About Church</span>
+          <h2>사랑 안에서 스스로 세우는<br>움직이는 교회</h2>
           <div class="divider"></div>
         </div>
         <div class="about-grid">
-          <div class="about-image"><img src="img/about.jpg" alt="광선교회 예배" loading="lazy"></div>
+          <div class="about-image" id="posterCard" title="클릭하여 2027년 주제 포스터 크게 보기">
+            <img src="img/poster-2027.jpg" alt="2027년 광선교회 표어 — 움직이는 교회 (에베소서 4장 16절)" loading="lazy">
+          </div>
           <div class="about-copy">
             <h3>광선교회에 오신 것을 환영합니다</h3>
-            <p>저희 광선교회는 1983년 창립 이래 <strong>복음과 하나님의 나라, 영혼구원</strong>을 사명으로 삼아 말씀과 기도, 사랑의 교제 안에서 하나님의 뜻을 따르는 공동체입니다.</p>
-            <p>그리스도인은 환경과 상관없이 복음 앞에 죽고 그리스도와 함께 사는 사람입니다. 처음 오신 분도 편안하게 예배에 참여하실 수 있도록 새가족을 정성껏 안내해 드립니다.</p>
-            <div class="verse-card">“내가 여호와의 집에 영원히 살리로다.”<small>— 시편 23:6</small></div>
+            <p>저희 광선교회는 1983년 창립 이래 말씀과 기도, 사랑의 교제 안에서 하나님의 뜻을 따라 세워져 가는 공동체입니다. 2027년 한 해는 <strong>「움직이는 교회」</strong>라는 표어 아래 모든 세대가 손을 맞잡고 복음과 사랑의 발걸음을 함께 내딛습니다.</p>
+            <p>각 지체가 사랑 안에서 서로 연결되고 돌보며 함께 자라가는 따뜻한 교회, 처음 오신 분도 편안하게 예배에 참여하실 수 있도록 새가족을 정성껏 안내해 드립니다.</p>
+            <div class="verse-card">“그에게서 온 몸이 각 마디를 통하여 도움을 받음으로 연결되고 결합되어 각 지체의 분량대로 역사하여 그 몸을 자라게 하며 사랑 안에서 스스로 세우느니라.”<small>— 에베소서 4장 16절</small></div>
           </div>
         </div>
       </div>
@@ -120,9 +157,7 @@
         </div>
         <div class="video-grid">
           <div class="video-frame">
-            <iframe id="sermonFrame" src="about:blank"
-              title="광선교회 쇼츠 영상" loading="lazy" allowfullscreen
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"></iframe>
+            <div id="sermonPlayerHost" style="width:100%;aspect-ratio:16/9;background:#101915;"></div>
           </div>
           <aside class="video-list">
             <a class="video-link" href="https://www.youtube.com/@광선교회/live" target="_blank" rel="noopener" style="border-color:#c0392b;">
@@ -184,6 +219,7 @@
 
   <div id="site-foot"></div>
 
+  <script src="https://www.youtube.com/iframe_api"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -201,11 +237,12 @@
       document.getElementById('pdfBack').classList.remove('on');
       document.getElementById('pdfPages').innerHTML = '';
     };
+    document.getElementById('posterCard')?.addEventListener('click', () => {
+      openPdf('2027년 광선교회 표어 — 움직이는 교회', ['img/poster-2027.jpg'], 'img/poster-2027.jpg');
+    });
 
-    // 설교영상 틀: 교회 쇼츠를 랜덤으로 재생, 60초마다 다른 쇼츠로 자동 교체
-    // 목록은 3일마다 자동 갱신되는 data/shorts.json 에서 읽음 (실패 시 config.js 예비 목록)
+    // 설교영상 틀: 교회 쇼츠를 자동 자막(CC) 없이 랜덤 재생, 60초마다 자동 교체
     (async function () {
-      const frame = document.getElementById('sermonFrame');
       let list = (YOUTUBE.shorts || []).slice();
       try {
         const r = await fetch('data/shorts.json?v=' + Date.now());
@@ -216,15 +253,54 @@
       } catch (e) { /* 예비 목록 사용 */ }
       if (!list.length) return;
       let current = null;
-      function playRandomShort() {
+      let player = null;
+      function offCC(p) {
+        if (!p) return;
+        try { p.unloadModule('captions'); } catch {}
+        try { p.unloadModule('cc'); } catch {}
+        try { p.setOption('captions', 'track', {}); } catch {}
+        try { p.setOption('cc', 'track', {}); } catch {}
+      }
+      function pickNext() {
         let pick;
         do { pick = list[Math.floor(Math.random() * list.length)]; }
         while (list.length > 1 && pick === current);
         current = pick;
-        frame.src = `https://www.youtube.com/embed/${pick}?autoplay=1&mute=1&loop=1&playlist=${pick}&rel=0&playsinline=1`;
+        return pick;
       }
-      playRandomShort();
-      setInterval(playRandomShort, 60000);
+      function initOrLoad() {
+        const vid = pickNext();
+        if (player) {
+          try {
+            player.loadVideoById({ videoId: vid });
+            player.mute();
+            offCC(player);
+            setTimeout(() => offCC(player), 600);
+            return;
+          } catch {}
+        }
+        const host = document.getElementById('sermonPlayerHost');
+        if (!host || !(window.YT && window.YT.Player)) return;
+        host.innerHTML = '<div id="sermonInner"></div>';
+        player = new YT.Player('sermonInner', {
+          host: 'https://www.youtube-nocookie.com',
+          videoId: vid,
+          width: '100%',
+          height: '100%',
+          playerVars: {
+            autoplay: 1, mute: 1, loop: 1, playlist: vid,
+            rel: 0, playsinline: 1, cc_load_policy: 0, iv_load_policy: 3, modestbranding: 1, origin: location.origin
+          },
+          events: {
+            onReady: (e) => { offCC(e.target); e.target.mute(); e.target.playVideo(); setTimeout(() => offCC(e.target), 800); },
+            onApiChange: (e) => offCC(e.target),
+            onStateChange: (e) => { if (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING) offCC(e.target); }
+          }
+        });
+      }
+      if (window.YT && window.YT.Player) initOrLoad();
+      else window.onYouTubeIframeAPIReady = initOrLoad;
+      setInterval(() => { if (player) initOrLoad(); }, 60000);
     })();
 
     (async () => {
@@ -263,3 +339,4 @@
   </script>
 </body>
 </html>
+
